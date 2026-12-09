@@ -985,11 +985,11 @@
       }
     }
 
-    /* ============ FOG ============ */
+    /* ============ LINES ============ */
     :root {
       --bg: #070707; --bg2: #0e0e0d; --border: #23221f; --text: #e9e5dc; --text-dim: #8d897f; --text-faint: #56534c;
       --rail: #3a3833; --nav-bg: rgba(7, 7, 7, 0.72); --palette-border: #2c2b27; --palette-active: #1c1b19;
-      --pad: 2.5rem;
+      --pad: 2.5rem; --col: 1040px;
     }
 
     [data-theme="light"] {
@@ -1000,25 +1000,23 @@
     nav { padding: 1.1rem var(--pad); background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; transition: border-color 0.2s, background 0.3s; }
     nav.scrolled { background: var(--nav-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 
-    /* hero: full first screen, the name in the middle of the fog, the links resting at the bottom */
+    /* hero: full first screen, a few map lines drifting behind it, the name low on the left */
     #hero {
       position: relative; display: flex; align-items: flex-end; animation: fadein 1.2s ease both;
       height: 100vh; height: 100svh; min-height: 520px; padding: 0 var(--pad) 3.5rem;
     }
-    /* the hero fog is pinned behind the page and dissolves as you scroll, so it never ends in an edge */
-    #hero-fog { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; opacity: 0; }
-    .hero-inner { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-    h1 { font-weight: 450; font-size: clamp(3.4rem, 8.2vw, 7.6rem); line-height: 0.92; letter-spacing: -0.05em; white-space: nowrap; }
-    /* the name is see-through, so the fog shows in the letters; it is plain text, so it scrolls with the page */
-    h1 { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; opacity: 0.68; }
+    /* the lines are pinned behind the page and dissolve as you scroll, so they never end in an edge */
+    #hero-lines { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; opacity: 0; }
+    /* the name, the line under it and the links start on the same left edge as the sections below */
+    .hero-inner { width: 100%; max-width: calc(var(--col) - 2 * var(--pad)); margin: 0 auto; }
+    h1 { font-weight: 500; font-size: clamp(3.4rem, 8.8vw, 8.2rem); line-height: 0.92; letter-spacing: -0.05em; white-space: nowrap; margin: 0 0 1.6rem -0.04em; }
     .hero-sub { font-size: 17px; color: var(--text); margin-bottom: 0.9rem; }
-    .hero-links { justify-content: center; }
 
-    /* the page ends the way it starts: the fog comes back up from below */
+    /* the page ends the way it starts: the lines come back up from below */
     .outro { position: relative; height: 62vh; min-height: 340px; }
-    .outro .fog { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .outro .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-    main { max-width: 1040px; margin: 0 auto; padding: 0 var(--pad); }
+    main { max-width: var(--col); margin: 0 auto; padding: 0 var(--pad); }
 
     @media (max-width: 640px) {
       :root { --pad: 1.1rem; }
@@ -1090,7 +1088,7 @@
     </div>
   </nav>
 
-  <canvas class="fog" id="hero-fog" data-fade="1" aria-hidden="true"></canvas>
+  <canvas class="lines" id="hero-lines" data-fade="1" aria-hidden="true"></canvas>
 
   <header id="hero">
     <div class="hero-inner">
@@ -1252,7 +1250,7 @@
 
   </main>
 
-  <div class="outro" aria-hidden="true"><canvas class="fog" data-fade="2"></canvas></div>
+  <div class="outro" aria-hidden="true"><canvas class="lines" data-fade="2"></canvas></div>
 
   <script>
     // --- THEME ---
@@ -1273,7 +1271,7 @@
         syncThemeUI();
       };
       // Switch at once. The browser's page crossfade is not used here: on iPhone Safari it could freeze halfway
-      // and leave a grey veil over the page. The fog stirring is the transition.
+      // and leave a grey veil over the page. The lines stirring is the transition.
       apply();
     }
 
@@ -1289,7 +1287,7 @@
 
     // --- NAV BORDER ON SCROLL ---
     const nav = document.querySelector('nav');
-    // the nav only gets its own background once the fog behind it has mostly dissolved
+    // the nav only gets its own background once the lines behind it have mostly dissolved
     const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > window.innerHeight * 0.45);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -1421,12 +1419,16 @@
       li.addEventListener('mouseenter', () => setActive(visibleItems.indexOf(li)));
       li.addEventListener('click', () => runItem(li));
     });
-    // --- FOG ---
-    // One small shader, used for the hero and for each project cover. It only runs while it is on screen.
-    const TONES = { dark: ['#070707', '#3b3936', '#d9d3c5'], light: ['#e9e4d7', '#bcb6a9', '#4f4c46'] };
+    // --- LINES ---
+    // A few slow map lines, drawn by one small shader: behind the hero and again where the page ends.
+    // It only runs while it is on screen.
+    const TONES = { dark: ['#070707', '#6a6761'], light: ['#e9e4d7', '#9b968b'] };   // page colour, line colour
     const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-    const FOG_FS = `precision highp float;
-      uniform vec2 r, m; uniform float t, warm, fade; uniform vec3 c1, c2, c3;
+    const LINES_FS = `#ifdef GL_OES_standard_derivatives
+      #extension GL_OES_standard_derivatives : enable
+      #endif
+      precision highp float;
+      uniform vec2 r, m, nc, nr; uniform float t, fade; uniform vec3 c1, c2;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -1434,43 +1436,40 @@
       void main() {
         vec2 uv = gl_FragCoord.xy / r, p = vec2(uv.x * r.x / r.y, uv.y) * .85;
         vec2 q = vec2(fbm(p + t * .028), fbm(p + 4.7 - t * .022));
-        float v = smoothstep(.22, .8, fbm(p * .8 + 2.1 * q + (m - .5) * .25));
-        vec3 c = mix(c1, c2, smoothstep(0., .5, v));
-        c = mix(c, c3, smoothstep(.45, 1., v));
-        float k = 1.;                                               // how much of the fog, tint and grain shows here
-        if (fade > 1.5) k = pow(smoothstep(1., .3, uv.y), 2.2) * smoothstep(0., .34, uv.y); // closing fog: eases in from the plain page colour and back out before the page ends
-        else if (fade > .5) k = smoothstep(0., .2, uv.y) * smoothstep(1., .86, uv.y) * .75; // hero: fog across the middle, plain at both edges
-        if (fade > .5) c = mix(c1, c, k);
-        c *= mix(vec3(1.), vec3(1. + .05 * warm, 1., 1. - .07 * warm), k);
-        c += (h(gl_FragCoord.xy + fract(t) * 91.) - .5) * .045 * k; // film grain
-        gl_FragColor = vec4(c, 1.);
+        float s = fbm(p * .8 + 2.1 * q + (m - .5) * .25) * 7.;     // a soft height field, cut into seven levels
+        #ifdef GL_OES_standard_derivatives
+        float d = abs(fract(s) - .5) / fwidth(s);                  // distance to the nearest level, in pixels
+        #else
+        float d = abs(fract(s) - .5) * 40.;
+        #endif
+        float k = .75;                                             // how strongly the lines show here
+        if (fade > 1.5) k *= pow(smoothstep(1., .3, uv.y), 2.2) * smoothstep(0., .34, uv.y);   // closing lines: ease in from the plain page and back out before it ends
+        else k *= smoothstep(0., .2, uv.y) * smoothstep(1., .86, uv.y) * .75                   // hero: lines across the middle, plain at both edges
+          * smoothstep(1., 1.9, length((uv - nc) / nr));                                       // and none around the name
+        float w = max(1., r.y / 1350.);                            // on a big screen the lines get thicker with it
+        gl_FragColor = vec4(mix(c1, c2, (1. - smoothstep(.4 * w, 1.5 * w, d)) * k), 1.);
       }`;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const warm = Math.random() * 2 - 1;
     const pointer = [0.5, 0.5];
-    let stirredAt = -1e9;   // switching the theme stirs every fog for a moment
+    let stirredAt = -1e9;   // switching the theme stirs the lines for a moment
     addEventListener('pointermove', e => { pointer[0] = e.clientX / innerWidth; pointer[1] = 1 - e.clientY / innerHeight; });
 
-    document.querySelectorAll('canvas.fog').forEach(canvas => {
+    document.querySelectorAll('canvas.lines').forEach(canvas => {
       const gl = canvas.getContext('webgl', { antialias: false });
       if (!gl) return;
+      gl.getExtension('OES_standard_derivatives');   // lets the shader keep every line the same width
       const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
       const prog = gl.createProgram();
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'));
-      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FOG_FS)); gl.linkProgram(prog); gl.useProgram(prog);
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, LINES_FS)); gl.linkProgram(prog); gl.useProgram(prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       const U = n => gl.getUniformLocation(prog, n);
 
-      const tint = canvas.dataset.tint ? hex(canvas.dataset.tint) : null;
-      const tones = () => {
-        const t = TONES[root.dataset.theme].map(hex);
-        // a project cover lets its own colour into the mid and far tones
-        if (tint) { t[1] = t[1].map((v, i) => v * 0.45 + tint[i] * 0.55); t[2] = t[2].map((v, i) => v * 0.82 + tint[i] * 0.18); }
-        return t;
-      };
+      const tones = () => TONES[root.dataset.theme].map(hex);
       const cur = tones(), mouse = [0.5, 0.5], seed = Math.random() * 500, t0 = performance.now();
+      const name = canvas.id === 'hero-lines' ? document.querySelector('h1') : null;
       let extra = 0;
       const resize = () => { const d = Math.min(devicePixelRatio || 1, 1.5); canvas.width = canvas.clientWidth * d; canvas.height = canvas.clientHeight * d; gl.viewport(0, 0, canvas.width, canvas.height); };
       resize(); addEventListener('resize', resize);
@@ -1478,17 +1477,22 @@
       let visible = true, shown = true, running = false;
       function frame(now) {
         const target = tones(); let moving = false;
-        // the base tone follows the page colour at once, so the fog never shows its edges while the theme changes;
-        // only the mid and far tones drift over
+        // the page colour follows the theme at once, so the canvas never shows its edges while the theme changes;
+        // only the line colour drifts over
         cur[0] = target[0];
-        cur.forEach((c, i) => i && c.forEach((v, k) => { c[k] = v + (target[i][k] - v) * 0.06; if (Math.abs(target[i][k] - v) > 0.002) moving = true; }));
+        cur[1].forEach((v, k) => { cur[1][k] = v + (target[1][k] - v) * 0.06; if (Math.abs(target[1][k] - v) > 0.002) moving = true; });
         mouse[0] += (pointer[0] - mouse[0]) * 0.03; mouse[1] += (pointer[1] - mouse[1]) * 0.03;
         gl.uniform2f(U('r'), canvas.width, canvas.height); gl.uniform2f(U('m'), mouse[0], mouse[1]);
+        if (name) {   // where the name sits on screen right now, so the lines can stay clear of it
+          const b = name.getBoundingClientRect();
+          gl.uniform2f(U('nc'), (b.left + b.width / 2) / innerWidth, 1 - (b.top + b.height / 2) / innerHeight);
+          gl.uniform2f(U('nr'), b.width / 2 / innerWidth + 0.04, b.height / 2 / innerHeight + 0.09);
+        }
         const stir = Math.max(0, 1 - (now - stirredAt) / 1600);
         if (!still) extra += stir * stir * 0.45;
         gl.uniform1f(U('t'), seed + extra + (still ? 0 : (now - t0) / 1000));
-        gl.uniform1f(U('warm'), warm); gl.uniform1f(U('fade'), +canvas.dataset.fade || 0);
-        ['c1', 'c2', 'c3'].forEach((n, i) => gl.uniform3fv(U(n), cur[i]));
+        gl.uniform1f(U('fade'), +canvas.dataset.fade || 0);
+        gl.uniform3fv(U('c1'), cur[0]); gl.uniform3fv(U('c2'), cur[1]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         running = visible && shown && (!still || moving);
         if (running) requestAnimationFrame(frame);
@@ -1496,7 +1500,7 @@
       const kick = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
       new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) kick(); }, { rootMargin: '100px' }).observe(canvas);
       new MutationObserver(() => { stirredAt = performance.now(); kick(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-      if (canvas.id === 'hero-fog') {
+      if (name) {
         // gone by the time you are a bit over half a screen down
         let intro = 0;   // 0 to 1: the fade-in after the page has loaded
         const dissolve = () => {
@@ -1504,9 +1508,9 @@
           canvas.style.opacity = o; shown = o > 0; if (shown) kick();
         };
         addEventListener('scroll', dissolve, { passive: true }); addEventListener('resize', dissolve);
-        // The fog starts hidden and fades in once the page has loaded. On a reload the browser first puts you back
-        // where you were scrolled to, so waiting avoids the fog flashing behind the sections further down.
-        // The fade-in only scales the scroll value, so scrolling during it still dissolves the fog in step.
+        // The lines start hidden and fade in once the page has loaded. On a reload the browser first puts you back
+        // where you were scrolled to, so waiting avoids the lines flashing behind the sections further down.
+        // The fade-in only scales the scroll value, so scrolling during it still dissolves the lines in step.
         const start = () => setTimeout(() => {
           const t0 = performance.now();
           (function rise(now) {
