@@ -140,12 +140,13 @@
       color: var(--text-dim);
     }
 
-    /* NAV */
+    /* NAV: spans the window, so FD and the links sit in its corners, not on the column */
     nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
       height: 4rem;
+      padding: 0 2.5rem;
       font-size: 0.9375rem;
     }
 
@@ -754,6 +755,10 @@
         --pad: 1.1rem;
       }
 
+      nav {
+        padding: 0 var(--pad);
+      }
+
       .nav-right,
       .nav-links {
         gap: 1.25rem;
@@ -944,23 +949,23 @@
     </div>
   </div>
 
-  <div class="wrap">
-    <nav>
-      <a href="#hero" class="nav-logo">FD</a>
-      <div class="nav-right">
-        <ul class="nav-links">
-          <li><a href="#background">Background</a></li>
-          <li><a href="#projects">Projects</a></li>
-        </ul>
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3" />
-            <path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" />
-          </svg>
-        </button>
-      </div>
-    </nav>
+  <nav>
+    <a href="#hero" class="nav-logo">FD</a>
+    <div class="nav-right">
+      <ul class="nav-links">
+        <li><a href="#background">Background</a></li>
+        <li><a href="#projects">Projects</a></li>
+      </ul>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+          <path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" />
+        </svg>
+      </button>
+    </div>
+  </nav>
 
+  <div class="wrap">
     <header id="hero">
       <h1>Flynn Diener</h1>
       <p class="hero-sub">CS Student @ <a href="https://uzh.ch" class="org-link" target="_blank" rel="noopener">UZH</a></p>
