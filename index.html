@@ -78,7 +78,7 @@
       --sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
       --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
       --pad: 2.5rem;
-      /* the content lines up with the nav in the window corners; past 1920px it stops growing and stays centered */
+      /* past 1920px the content stops growing and stays centered */
       --col: 1920px;
     }
 
@@ -728,6 +728,11 @@
        window holds it back). Past that the page does not zoom any further, only the name
        gets bigger. Every size in here is in rem so that it follows. */
     @media (min-width: 1100px) {
+      /* the content sits 8.5vw in from the window edge, the nav stays in the corners */
+      :root {
+        --col: min(83vw + 2 * var(--pad), 1920px);
+      }
+
       html {
         font-size: clamp(16px, min(1.111vw, 2vh), 20px);
       }
