@@ -178,6 +178,17 @@
       mask-image: radial-gradient(circle 200px at var(--mx) var(--my), #000 0%, transparent 100%);
     }
 
+    /* Without a cursor nothing lifts the dots, so on touch screens they sit further back and end under the links. */
+    @media (hover: none) {
+      .dots {
+        height: 26rem;
+      }
+
+      .dots::before {
+        opacity: 0.5;
+      }
+    }
+
     nav,
     .wrap {
       position: relative;
