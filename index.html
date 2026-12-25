@@ -71,6 +71,8 @@
       --text-faint: #56534c;
       --line: #23221f;
       --tile: #141413;
+      --dot: #2a2926;
+      --dot-lit: #6a6761;
       --palette-border: #2c2b27;
       --palette-active: #1c1b19;
       --backdrop: rgba(0, 0, 0, 0.6);
@@ -90,6 +92,8 @@
       --text-faint: #a3a19a;
       --line: #e3e1da;
       --tile: #ebe9e2;
+      --dot: #dedbd2;
+      --dot-lit: #a9a59b;
       --palette-border: #e2e0d9;
       --palette-active: #f0efe9;
       --backdrop: rgba(0, 0, 0, 0.18);
@@ -138,6 +142,45 @@
 
     .dim {
       color: var(--text-dim);
+    }
+
+    /* DOT FIELD: a quiet grid behind the top of the page. With a mouse, the dots near the cursor lift a little. */
+    .dots {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 35rem;
+      overflow: hidden;
+      pointer-events: none;
+      --mx: 50%;
+      --my: 40%;
+      --lit: 0;
+    }
+
+    .dots::before,
+    .dots::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-size: 22px 22px;
+    }
+
+    .dots::before {
+      background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.6px);
+      -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+      mask-image: linear-gradient(to bottom, #000 35%, transparent);
+    }
+
+    .dots::after {
+      background-image: radial-gradient(circle, var(--dot-lit) 1.2px, transparent 1.8px);
+      opacity: var(--lit);
+      transition: opacity 0.5s ease;
+      -webkit-mask-image: radial-gradient(circle 200px at var(--mx) var(--my), #000 0%, transparent 100%);
+      mask-image: radial-gradient(circle 200px at var(--mx) var(--my), #000 0%, transparent 100%);
+    }
+
+    nav,
+    .wrap {
+      position: relative;
     }
 
     /* NAV: always spans the window, so FD and the links sit in its corners */
@@ -909,6 +952,7 @@
         scroll-behavior: auto;
       }
 
+      .dots::after,
       .theme-toggle svg,
       .more-body,
       .thumb,
@@ -949,6 +993,8 @@
       </ul>
     </div>
   </div>
+
+  <div class="dots" id="dots" aria-hidden="true"></div>
 
   <nav>
     <a href="#hero" class="nav-logo">FD</a>
@@ -1148,6 +1194,23 @@
     }
 
     syncThemeUI();
+
+    // --- DOT FIELD ---
+    // Only a mouse lights the dots; on touch screens the grid stays as it is.
+    const dots = document.getElementById('dots');
+    let dotsFrame = 0;
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || dotsFrame) return;
+      dotsFrame = requestAnimationFrame(() => {
+        dotsFrame = 0;
+        const box = dots.getBoundingClientRect();
+        dots.style.setProperty('--mx', (e.clientX - box.left) + 'px');
+        dots.style.setProperty('--my', (e.clientY - box.top) + 'px');
+        // Fades out once the cursor is well below the field.
+        dots.style.setProperty('--lit', e.clientY < box.bottom + 200 ? '1' : '0');
+      });
+    });
+    document.documentElement.addEventListener('pointerleave', () => dots.style.setProperty('--lit', '0'));
     themeToggle.addEventListener('click', toggleTheme);
 
     // Follow the system setting live, until the visitor picks a theme themselves
